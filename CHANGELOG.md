@@ -1,3 +1,4 @@
+* 2026-12-15 - AB#291: Install sqlcmd on ubuntu latest.
 * 2026-12-15 - AB#291: Fix Docker files for .NET 11.
 * 2026-12-15 - AB#291: Referencing CodeDom v11.
 * 2026-12-15 - AB#291: Assign database permissions to BSL service Entra ID.
