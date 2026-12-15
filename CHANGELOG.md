@@ -1,3 +1,4 @@
+* 2026-12-15 - AB#291: Fix Docker files for .NET 11.
 * 2026-12-15 - AB#291: Referencing CodeDom v11.
 * 2026-12-15 - AB#291: Assign database permissions to BSL service Entra ID.
 * 2026-11-16 - AB#269: Fix ObjectConverter deserialization.
