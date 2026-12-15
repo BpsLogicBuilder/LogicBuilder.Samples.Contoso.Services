@@ -191,7 +191,10 @@ jobs:
         template: ./infrastructure/contosobsl.bicep
         failOnStdErr: false
 
-    - name: Create Managed Identity Users in Azure SQL
+    - name: Install go-sqlcmd
+      run: brew install sqlcmd
+
+    - name: Create Managed Identity BSL Service in Azure SQL
       env:
         BSL_SERVICE_NAME: ${{ steps.get_deployment_outputs.outputs.bsl_service_name }}
         SQL_DATABASE_NAME: ${{ steps.get_deployment_outputs.outputs.sql_database_name }}
