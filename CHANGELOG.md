@@ -1,3 +1,5 @@
+* 2026-12-15 - AB#291: Referencing CodeDom v11.
+* 2026-12-15 - AB#291: Assign database permissions to BSL service Entra ID.
 * 2026-11-16 - AB#269: Fix ObjectConverter deserialization.
 * 2026-11-16 - AB#269: Favor Microsoft coverage of coverlet.
 * 2026-11-16 - AB#269: Turn on Application Insights.
