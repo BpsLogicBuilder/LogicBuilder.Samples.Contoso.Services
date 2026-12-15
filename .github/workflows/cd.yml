@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  DOTNET_VERSION: "10.0.x"
+  DOTNET_VERSION: "11.0.x"
   NODE_VERSION: "22.x"
   PROJECT_NAME: "LogicBuilder.Samples.Contoso.Services"
 
@@ -153,8 +153,20 @@ jobs:
           EXPECTED_CERTIFICATE_THUMBPRINT=$(az deployment group show --resource-group ${{ env.RESOURCE_GROUP }} --name main --query properties.outputs.contosoBslCertificateThumbprint.value -o tsv)
           echo "::add-mask::$EXPECTED_CERTIFICATE_THUMBPRINT"
 
+          BSL_SERVICE_NAME=$(az deployment group show --resource-group ${{ env.RESOURCE_GROUP }} --name main --query properties.outputs.bslServiceName.value -o tsv)
+          echo "::add-mask::$BSL_SERVICE_NAME"
+
+          SQL_DATABASE_NAME=$(az deployment group show --resource-group ${{ env.RESOURCE_GROUP }} --name sql-server --query properties.outputs.sqlDatabaseName.value -o tsv)
+          echo "::add-mask::$SQL_DATABASE_NAME"
+
+          SQL_SERVER_NAME=$(az deployment group show --resource-group ${{ env.RESOURCE_GROUP }} --name sql-server --query properties.outputs.sqlServerName.value -o tsv)
+          echo "::add-mask::$SQL_SERVER_NAME"
+
           echo "acr_name=$ACR_NAME" >> $GITHUB_OUTPUT
           echo "expected_certificate_thumbprint=$EXPECTED_CERTIFICATE_THUMBPRINT" >> $GITHUB_OUTPUT
+          echo "bsl_service_name=$BSL_SERVICE_NAME" >> $GITHUB_OUTPUT
+          echo "sql_database_name=$SQL_DATABASE_NAME" >> $GITHUB_OUTPUT
+          echo "sql_server_name=$SQL_SERVER_NAME" >> $GITHUB_OUTPUT
 
     - name: Build and Upload Contoso.Bsl Image
       env:
@@ -178,3 +190,34 @@ jobs:
         parameters: imageTag=${{ env.IMAGE_TAG }} dbConnectionString="${{ env.CONNECTION_STRING }}" expectedCerificateThumbprint="${{ env.EXPECTED_CERTIFICATE_THUMBPRINT }}"
         template: ./infrastructure/contosobsl.bicep
         failOnStdErr: false
+
+    - name: Create Managed Identity Users in Azure SQL
+      env:
+        BSL_SERVICE_NAME: ${{ steps.get_deployment_outputs.outputs.bsl_service_name }}
+        SQL_DATABASE_NAME: ${{ steps.get_deployment_outputs.outputs.sql_database_name }}
+        SQL_SERVER_NAME: ${{ steps.get_deployment_outputs.outputs.sql_server_name }}
+        RESOURCE_GROUP: ${{ secrets.AZURE_RG_CONTOSO }}
+      run: |
+        APP_PRINCIPAL_ID=$(az containerapp show --name ${{ env.BSL_SERVICE_NAME }} --resource-group ${{ env.RESOURCE_GROUP }} --query identity.principalId -o tsv)
+
+        sqlcmd -S "${{ env.SQL_SERVER_NAME }}.database.windows.net" \
+                -d "${{ env.SQL_DATABASE }}" \
+                --authentication-method=ActiveDirectoryDefault \
+                -v ContainerAppName="${{ env.BSL_SERVICE_NAME }}" \
+                  ContainerAppPrincipalId="$APP_PRINCIPAL_ID" \
+                -i - << 'EOF'
+        DECLARE @appName sysname = N'$(ContainerAppName)';
+        DECLARE @principalId uniqueidentifier = '$(ContainerAppPrincipalId)';
+        DECLARE @sid varbinary(16) = CAST(@principalId AS varbinary(16));
+
+        IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = @appName)
+        BEGIN
+            DECLARE @createSql nvarchar(max) = 
+                N'CREATE USER ' + QUOTENAME(@appName) + 
+                N' WITH SID = ' + CONVERT(nvarchar(34), @sid, 1) + N', TYPE = E;';
+            EXEC sp_executesql @createSql;
+        END
+
+        ALTER ROLE db_datareader ADD MEMBER [$(ContainerAppName)];
+        ALTER ROLE db_datawriter ADD MEMBER [$(ContainerAppName)];
+        EOF
