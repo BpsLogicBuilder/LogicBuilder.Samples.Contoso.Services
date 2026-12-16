@@ -182,7 +182,7 @@ jobs:
       env:
         IMAGE_TAG: "v1.0.${{ github.run_number }}"
         RESOURCE_GROUP: ${{ secrets.AZURE_RG_CONTOSO }}
-        CONNECTION_STRING: ${{ secrets.CONTOSO_DB_CONNECTION_STRING }}
+        CONNECTION_STRING: "Server=tcp:${{ steps.get_deployment_outputs.outputs.sql_server_name }}.database.windows.net,1433;Initial Catalog=${{ steps.get_deployment_outputs.outputs.sql_database_name }};Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;Authentication=Active Directory Default;"
         EXPECTED_CERTIFICATE_THUMBPRINT: ${{ steps.get_deployment_outputs.outputs.expected_certificate_thumbprint }}
       with:
         subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION }}
@@ -192,7 +192,27 @@ jobs:
         failOnStdErr: false
 
     - name: Install go-sqlcmd
-      run: brew install sqlcmd
+      run: |
+        SQLCMD_VERSION=1.11.0
+        curl --proto "=https" -fL "https://github.com/microsoft/go-sqlcmd/releases/download/v${SQLCMD_VERSION}/sqlcmd-linux-amd64.tar.bz2" -o sqlcmd.tar.bz2
+        tar -xjf sqlcmd.tar.bz2 sqlcmd
+        sudo install -m 0755 sqlcmd /usr/local/bin/sqlcmd
+        rm -f sqlcmd.tar.bz2 sqlcmd
+        sqlcmd --version
+
+    - name: Add GitHub Runner IP to SQL Firewall
+      env:
+        RESOURCE_GROUP: ${{ secrets.AZURE_RG_CONTOSO }}
+        SQL_SERVER_NAME: ${{ steps.get_deployment_outputs.outputs.sql_server_name }}
+      run: |
+        RUNNER_IP=$(curl -4 -s -f https://api.ipify.org)
+        echo "RUNNER_IP=$RUNNER_IP" >> $GITHUB_ENV
+        az sql server firewall-rule create \
+          --resource-group ${{ env.RESOURCE_GROUP}} \
+          --server ${{ env.SQL_SERVER_NAME }} \
+          --name "GitHubRunner-${{ github.run_id }}" \
+          --start-ip-address $RUNNER_IP \
+          --end-ip-address $RUNNER_IP
 
     - name: Create Managed Identity BSL Service in Azure SQL
       env:
@@ -224,3 +244,14 @@ jobs:
         ALTER ROLE db_datareader ADD MEMBER [$(ContainerAppName)];
         ALTER ROLE db_datawriter ADD MEMBER [$(ContainerAppName)];
         EOF
+
+    - name: Remove GitHub Runner IP from SQL Firewall
+      if: always()
+      env:
+        RESOURCE_GROUP: ${{ secrets.AZURE_RG_CONTOSO }}
+        SQL_SERVER_NAME: ${{ steps.get_deployment_outputs.outputs.sql_server_name }}
+      run: |
+        az sql server firewall-rule delete \
+          --resource-group ${{ env.RESOURCE_GROUP}} \
+          --server ${{ env.SQL_SERVER_NAME }} \
+          --name "GitHubRunner-${{ github.run_id }}" || true
