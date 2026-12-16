@@ -222,11 +222,12 @@ jobs:
         RESOURCE_GROUP: ${{ secrets.AZURE_RG_CONTOSO }}
       run: |
         APP_PRINCIPAL_ID=$(az containerapp show --name ${{ env.BSL_SERVICE_NAME }} --resource-group ${{ env.RESOURCE_GROUP }} --query identity.principalId -o tsv)
+        APP_CLIENT_ID=$(az ad sp show --id "$APP_PRINCIPAL_ID" --query appId -o tsv)
 
         cat << 'EOF' > /tmp/create_user.sql
         DECLARE @appName sysname = N'$(ContainerAppName)';
-        DECLARE @principalId uniqueidentifier = '$(ContainerAppPrincipalId)';
-        DECLARE @sid varbinary(16) = CAST(@principalId AS varbinary(16));
+        DECLARE @clientId uniqueidentifier = '$(ContainerAppClientId)';
+        DECLARE @sid varbinary(16) = CAST(@clientId AS varbinary(16));
 
         IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = @appName)
         BEGIN
@@ -244,7 +245,7 @@ jobs:
                 -d "${{ env.SQL_DATABASE_NAME }}" \
                 --authentication-method=ActiveDirectoryDefault \
                 -v ContainerAppName="${{ env.BSL_SERVICE_NAME }}" \
-                  ContainerAppPrincipalId="$APP_PRINCIPAL_ID" \
+                  ContainerAppClientId="$APP_CLIENT_ID" \
                 -i /tmp/create_user.sql
 
         rm -f /tmp/create_user.sql
