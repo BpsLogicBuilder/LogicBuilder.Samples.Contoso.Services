@@ -1,3 +1,4 @@
+* 2026-12-16 - AB#291: Fix CodeDOM error.
 * 2026-12-16 - AB#291: Fix sqlcmd error opening file.
 * 2026-12-16 - AB#291: Fix typo in managed identity sqlcmd.
 * 2026-12-16 - AB#291: Add --proto "=https" flag to curl request.
