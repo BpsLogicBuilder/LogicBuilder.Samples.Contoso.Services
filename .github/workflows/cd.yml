@@ -194,7 +194,7 @@ jobs:
     - name: Install go-sqlcmd
       run: |
         SQLCMD_VERSION=1.11.0
-        curl -fL "https://github.com/microsoft/go-sqlcmd/releases/download/v${SQLCMD_VERSION}/sqlcmd-linux-amd64.tar.bz2" -o sqlcmd.tar.bz2
+        curl --proto "=https" -fL "https://github.com/microsoft/go-sqlcmd/releases/download/v${SQLCMD_VERSION}/sqlcmd-linux-amd64.tar.bz2" -o sqlcmd.tar.bz2
         tar -xjf sqlcmd.tar.bz2 sqlcmd
         sudo install -m 0755 sqlcmd /usr/local/bin/sqlcmd
         rm -f sqlcmd.tar.bz2 sqlcmd
