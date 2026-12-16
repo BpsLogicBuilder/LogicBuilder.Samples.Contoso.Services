@@ -1,3 +1,4 @@
+* 2026-12-16 - AB#291: Add Microsoft.Data.SqlClient and Azure extensions.
 * 2026-12-16 - AB#291: Fix CodeDOM error.
 * 2026-12-16 - AB#291: Fix sqlcmd error opening file.
 * 2026-12-16 - AB#291: Fix typo in managed identity sqlcmd.
