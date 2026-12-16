@@ -1,3 +1,4 @@
+* 2026-12-16 - AB#291: Fix typo in managed identity sqlcmd.
 * 2026-12-16 - AB#291: Add --proto "=https" flag to curl request.
 * 2026-12-16 - AB#291: Install sqlcmd on ubuntu-latest from github.com/microsoft/go-sqlcmd/.
 * 2026-12-15 - AB#291: Install sqlcmd on ubuntu latest.
