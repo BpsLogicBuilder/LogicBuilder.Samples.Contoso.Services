@@ -224,7 +224,7 @@ jobs:
         APP_PRINCIPAL_ID=$(az containerapp show --name ${{ env.BSL_SERVICE_NAME }} --resource-group ${{ env.RESOURCE_GROUP }} --query identity.principalId -o tsv)
 
         sqlcmd -S "${{ env.SQL_SERVER_NAME }}.database.windows.net" \
-                -d "${{ env.SQL_DATABASE }}" \
+                -d "${{ env.SQL_DATABASE_NAME }}" \
                 --authentication-method=ActiveDirectoryDefault \
                 -v ContainerAppName="${{ env.BSL_SERVICE_NAME }}" \
                   ContainerAppPrincipalId="$APP_PRINCIPAL_ID" \
