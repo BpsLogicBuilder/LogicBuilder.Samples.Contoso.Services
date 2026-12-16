@@ -223,12 +223,7 @@ jobs:
       run: |
         APP_PRINCIPAL_ID=$(az containerapp show --name ${{ env.BSL_SERVICE_NAME }} --resource-group ${{ env.RESOURCE_GROUP }} --query identity.principalId -o tsv)
 
-        sqlcmd -S "${{ env.SQL_SERVER_NAME }}.database.windows.net" \
-                -d "${{ env.SQL_DATABASE_NAME }}" \
-                --authentication-method=ActiveDirectoryDefault \
-                -v ContainerAppName="${{ env.BSL_SERVICE_NAME }}" \
-                  ContainerAppPrincipalId="$APP_PRINCIPAL_ID" \
-                -i - << 'EOF'
+        cat << 'EOF' > /tmp/create_user.sql
         DECLARE @appName sysname = N'$(ContainerAppName)';
         DECLARE @principalId uniqueidentifier = '$(ContainerAppPrincipalId)';
         DECLARE @sid varbinary(16) = CAST(@principalId AS varbinary(16));
@@ -244,6 +239,15 @@ jobs:
         ALTER ROLE db_datareader ADD MEMBER [$(ContainerAppName)];
         ALTER ROLE db_datawriter ADD MEMBER [$(ContainerAppName)];
         EOF
+
+        sqlcmd -S "${{ env.SQL_SERVER_NAME }}.database.windows.net" \
+                -d "${{ env.SQL_DATABASE_NAME }}" \
+                --authentication-method=ActiveDirectoryDefault \
+                -v ContainerAppName="${{ env.BSL_SERVICE_NAME }}" \
+                  ContainerAppPrincipalId="$APP_PRINCIPAL_ID" \
+                -i /tmp/create_user.sql
+
+        rm -f /tmp/create_user.sql
 
     - name: Remove GitHub Runner IP from SQL Firewall
       if: always()
