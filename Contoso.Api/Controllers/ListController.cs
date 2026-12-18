@@ -20,7 +20,7 @@ namespace Contoso.Api.Controllers
             => _httpClientHelper.PostAsync<BaseResponse>
             (
                 $"{urlOptions.BaseBslUrl}api/List/GetList",
-                JsonSerializer.Serialize(request),
+                JsonSerializer.Serialize(request, SerializationOptions.Default),
                 SerializationOptions.Default,
                 HttpClientOptions.BslClientName
             );

@@ -20,7 +20,7 @@ namespace Contoso.Api.Controllers
             => _httpClientHelper.PostAsync<BaseResponse>
             (
                 $"{urlOptions.BaseBslUrl}api/Department/Delete",
-                JsonSerializer.Serialize(deleteDepartmentRequest),
+                JsonSerializer.Serialize(deleteDepartmentRequest, SerializationOptions.Default),
                 SerializationOptions.Default,
                 HttpClientOptions.BslClientName
             );
@@ -30,7 +30,7 @@ namespace Contoso.Api.Controllers
             => _httpClientHelper.PostAsync<BaseResponse>
             (
                 $"{urlOptions.BaseBslUrl}api/Department/Save",
-                JsonSerializer.Serialize(saveDepartmentRequest),
+                JsonSerializer.Serialize(saveDepartmentRequest, SerializationOptions.Default),
                 SerializationOptions.Default,
                 HttpClientOptions.BslClientName
             );
