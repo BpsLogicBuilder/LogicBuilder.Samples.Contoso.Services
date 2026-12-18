@@ -31,8 +31,8 @@ namespace Microsoft.Extensions.DependencyInjection
                 options =>
                 {
                     options.JsonSerializerOptions.Converters.Add(new DescriptorConverter());
-                    options.JsonSerializerOptions.Converters.Add(new ModelConverter());
-                    options.JsonSerializerOptions.Converters.Add(new ObjectConverter(typeof(WeatherForecast).Assembly, typeof(DescriptorConverter).Assembly, typeof(StudentModel).Assembly, typeof(GetListResponse).Assembly));
+                    options.JsonSerializerOptions.Converters.Add(new ModelConverter(typeof(StudentModel).Assembly));
+                    options.JsonSerializerOptions.Converters.Add(new ObjectConverter(typeof(WeatherForecast).Assembly, typeof(DescriptorConverter).Assembly, typeof(StudentModel).Assembly, typeof(GetListResponse).Assembly, typeof(string).Assembly));
                 }
             );
 
